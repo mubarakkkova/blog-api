@@ -66,3 +66,27 @@ Post edit page
 User list
 
 ![User list](docs/screenshots/user_list.png)
+
+## Queries
+
+All 50 ORM queries are in apps/blog/queries.py.
+
+Run all queries (except 40-44, they change the data):
+python manage.py queriesRun one query:
+python manage.py queries —number 33Show the SQL too:
+python manage.py queries —number 6 —sqlExample output:
+#29 posts_stats — 1 SQL query
+  total: 100
+  published: 85
+  drafts: 15
+  first_post_at: 2025-11-16 18:01:04.934403+00:00
+  last_post_at: 2026-11-12 02:10:08.934403+00:00
+  (5 rows)
+
+#33 top_authors — 1 SQL query
+  brian.leonard@blog.kz {‘published_count’: 10}
+  ronald.beltran@mail.com {‘published_count’: 7}
+  joseph.berry@mail.com {‘published_count’: 6}
+  nathaniel.phillips@mail.com {‘published_count’: 6}
+  anne.wells@mail.com {‘published_count’: 5}
+  (5 rows)

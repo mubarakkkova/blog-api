@@ -370,7 +370,7 @@ class Command(BaseCommand):
         for comment in comments:
             comment.created_at = self._random_date_after(comment.post.created_at, now)
         Comment.objects.bulk_update(comments, ["created_at"])
-        
+
         return len(comments)
 
     def _write_line(self, label: str, count: int) -> None:

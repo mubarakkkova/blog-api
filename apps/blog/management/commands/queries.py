@@ -1,4 +1,4 @@
-# Python modules 
+# Python modules
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
@@ -18,8 +18,8 @@ from apps.blog.queries import QUERIES
 User = get_user_model()
 
 ROWS_TO_SHOW = 5
-CHANGING_QUERIES = range(40, 45) # 40-44 change the data
-INDENT = " "
+CHANGING_QUERIES = range(40, 45)  # 40-44 change the data
+INDENT = "  "
 
 # Sample arguments: {query number: {argument: value}}.
 # Slugs come from the seed lists. Values that depend on the random data
@@ -34,12 +34,13 @@ QUERY_ARGUMENTS: dict[int, dict[str, Any]] = {
     34: {"min_posts": 10},
     40: {"name": "Django ORM"},
     41: {"days": 180},
-    42: {"categoty_slug": "python", "tag_slug": "tutorial"},
+    42: {"category_slug": "python", "tag_slug": "tutorial"},
     43: {"source_slug": "career", "target_slug": "frontend"},
 }
 DAYS_FOR_RANGE = 60
 NAME_PREFIX_LEN = 3
 MIN_TAGS_FOR_BOTH = 2
+
 
 class Command(BaseCommand):
     """Run the ORM queries from apps/blog/queries.py."""
@@ -58,7 +59,7 @@ class Command(BaseCommand):
             help="Also print the SQL that Django sent to the database",
         )
 
-    def handle(self, *arg: Any, **options: Any) -> None:
+    def handle(self, *args: Any, **options: Any) -> None:
         """Command entry point."""
         number: int | None = options["number"]
         show_sql: bool = options["sql"]
@@ -123,7 +124,7 @@ class Command(BaseCommand):
         return arguments
 
     def __run_query(
-            self, number: int, arguments: dict[str, Any], show_sql: bool
+        self, number: int, arguments: dict[str, Any], show_sql: bool
     ) -> None:
         """Run one query, count its SQL queries and print the result."""
         function: Callable[..., Any] = QUERIES[number]
@@ -139,7 +140,7 @@ class Command(BaseCommand):
         word: str = "query" if sql_count == 1 else "queries"
         self.stdout.write(
             self.style.SUCCESS(
-                f"#{number} {function.__name__} - {sql_count} SQL {word}"
+                f"#{number} {function.__name__} — {sql_count} SQL {word}"
             )
         )
 
