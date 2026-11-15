@@ -1,6 +1,7 @@
 import random
 import re
 import time
+from datetime import datetime, timedelta
 from typing import Any
 
 from faker import Faker
@@ -9,6 +10,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import transaction
+from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.blog.models import Category, Comment, Post, Tag
@@ -43,6 +45,13 @@ SLUG_MAX_LEN: int = Post._meta.get_field("slug").max_length
 # Comments
 MIN_COMMENT_SENTENCES = 1
 MAX_COMMENT_SENTENCES = 3
+
+# Dates
+DATE_RANGE_DAYS = 365
+SECONDS_IN_DAY = 24 * 60 * 60
+EDITED_POSTS_SHARE = 0.3
+MIN_EDIT_DELAY_DAYS = 1
+MAX_EDIT_DELAY_DAYS = 30
 
 CATEGORY_NAMES = (
     "Python",
@@ -279,6 +288,10 @@ class Command(BaseCommand):
 
         # After bulk_create the posts already have ids.
         Post.objects.bulk_create(posts)
+        # bulk_create overwrites the dates (auto_now_add / auto_now)
+        # so we set them afterwards and save them with one bulk_update.
+        self._set_post_dates(posts)
+        self.new_posts = posts
 
         max_tags: int = min(MAX_TAGS_PER_POST, len(tag_ids))
         post: Post
@@ -289,16 +302,44 @@ class Command(BaseCommand):
 
         return len(posts)
 
+    def _set_post_dates(self, posts: list[Post]) -> None:
+        """Random created_at in the last year. About 30% of posts are edited later."""
+        now: datetime = timezone.now()
+        post: Post
+        for post in posts:
+            seconds_ago: int = random.randint(0, DATE_RANGE_DAYS * SECONDS_IN_DAY)
+            post.created_at = now - timedelta(seconds=seconds_ago)
+
+            if random.random() < EDITED_POSTS_SHARE:
+                edit_delay: timedelta = timedelta(
+                    days=random.randint(MIN_EDIT_DELAY_DAYS, MAX_EDIT_DELAY_DAYS)
+                )
+                post.updated_at = min(post.created_at + edit_delay, now)
+            else:
+                post.updated_at = post.created_at
+
+        Post.objects.bulk_update(posts, ["created_at", "updated_at"])
+
+    def _random_date_after(self, start: datetime, now: datetime) -> datetime:
+        """Random moment between start and now."""
+        seconds: int = int((now - start).total_seconds())
+        return start + timedelta(seconds=random.randint(0, seconds))
+
     def _create_comments(self, count: int) -> int:
         if count == 0:
             return 0
 
-        published_post_ids: list[int] = list(
-            Post.objects.filter(status=Post.Status.PUBLISHED).values_list(
-                "id", flat=True
+        # Posts of this run are already in memory, no need to load them again.
+        published_posts: list[Post] = [
+            post for post in self.new_posts if post.status == Post.Status.PUBLISHED
+        ]
+        if not published_posts:
+            published_posts = list(
+                Post.objects.filter(status=Post.Status.PUBLISHED).only(
+                    "id", "created_at"
+                )
             )
-        )
-        if not published_post_ids:
+        if not published_posts:
             raise CommandError(
                 "There are no published posts to comment on. "
                 "Create posts first (--posts N)."
@@ -313,7 +354,7 @@ class Command(BaseCommand):
             )
             comments.append(
                 Comment(
-                    post_id=random.choice(published_post_ids),
+                    post=random.choice(published_posts),
                     author_id=random.choice(author_ids),
                     body=self.fake.paragraph(
                         nb_sentences=sentences,
@@ -323,6 +364,13 @@ class Command(BaseCommand):
             )
 
         Comment.objects.bulk_create(comments)
+
+        now: datetime = timezone.now()
+        comment: Comment
+        for comment in comments:
+            comment.created_at = self._random_date_after(comment.post.created_at, now)
+        Comment.objects.bulk_update(comments, ["created_at"])
+        
         return len(comments)
 
     def _write_line(self, label: str, count: int) -> None:
