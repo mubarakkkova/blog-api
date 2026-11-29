@@ -16,7 +16,7 @@ from django.contrib.auth import password_validation
 # Project modules
 from apps.auths.models import User
 
-EMAIL_TAKEN_MESSAGE = "A user this email already exists."
+EMAIL_TAKEN_MESSAGE = "A user with this email already exists."
 INVALID_CREDENTIALS_MESSAGE = "Invalid email or password."
 
 
@@ -27,7 +27,8 @@ class UserSerializer(ModelSerializer):
         """Meta data of the serializer."""
 
         model = User
-        fields = ("id", "first_name", "last_name")
+        fields = ("id", "email", "first_name", "last_name")
+        read_only_fields = ("id", "email")
 
 
 class UserRegisterSerializer(ModelSerializer):
