@@ -1,34 +1,46 @@
-from rest_framework import viewsets
-from rest_framework.permissions import IsAuthenticated
+# Python modules
+from typing import Any
 
-from apps.blog.models import Category, Comment, Post, Tag
+# DRF modules
+from rest_framework.permissions import AllowAny
+from rest_framework.request import Request as DRFRequest
+from rest_framework.response import Response as DRFResponse
+from rest_framework.viewsets import ViewSet
+
+#Project modules
+from apps.abstracts.mixins import DRFResponseMixin
+from apps.blog.models import Category, Tag
 from apps.blog.serializers import (
     CategorySerializer,
-    CommentSerializer,
-    PostSerializer,
     TagSerializer,
 )
 
 
-class CategoryViewSet(viewsets.ModelViewSet):
-    queryset = Category.objects.all()
-    serializer_class = CategorySerializer
-    permission_classes = (IsAuthenticated,)
+class CategoryViewSet(DRFResponseMixin, ViewSet):
+    """All categories. For everyone."""
+
+    permission_classes = (AllowAny,)
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """All categories, A -> Z."""
+        return self.get_drf_response(
+            request=request,
+            data=Category.objects.order_by("name"),
+            serializer_class=CategorySerializer,
+            many=True,
+        )
 
 
-class TagViewSet(viewsets.ModelViewSet):
-    queryset = Tag.objects.all()
-    serializer_class = TagSerializer
-    permission_classes = (IsAuthenticated,)
+class TagViewSet(DRFResponseMixin, ViewSet):
+    """All tags. For everyone."""
 
+    permission_classes = (AllowAny,)
 
-class PostViewSet(viewsets.ModelViewSet):
-    queryset = Post.objects.all()
-    serializer_class = PostSerializer
-    permission_classes = (IsAuthenticated,)
-
-
-class CommentViewSet(viewsets.ModelViewSet):
-    queryset = Comment.objects.all()
-    serializer_class = CommentSerializer
-    permission_classes = (IsAuthenticated,)
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """All tags, A -> Z."""
+        return self.get_drf_response(
+            request=request,
+            data=Tag.objects.order_by("name"),
+            serializer_class=TagSerializer,
+            many=True,
+        )

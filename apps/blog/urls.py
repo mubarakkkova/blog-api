@@ -1,17 +1,19 @@
+# DRF modules
 from rest_framework.routers import DefaultRouter
 
+# Django modules
+from django.urls import include, path
+
+# Project modules
 from apps.blog.views import (
     CategoryViewSet,
-    CommentViewSet,
-    PostViewSet,
     TagViewSet,
 )
 
-router = DefaultRouter()
+router = DefaultRouter(trailing_slash=False)
+router.register(prefix="categories", viewset=CategoryViewSet, basename="category")
+router.register(prefix="tags", viewset=TagViewSet, basename="tag")
 
-router.register("categories", CategoryViewSet)
-router.register("tags", TagViewSet)
-router.register("posts", PostViewSet)
-router.register("comments", CommentViewSet)
-
-urlpatterns = router.urls
+urlpatterns = [
+    path("v1/", include(router.urls)),
+]

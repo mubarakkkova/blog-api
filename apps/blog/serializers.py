@@ -1,27 +1,25 @@
-from rest_framework import serializers
+# DRF modules
+from rest_framework.serializers import ModelSerializer
 
-from apps.blog.models import Category, Comment, Post, Tag
+# Project modules
+from apps.blog.models import Category, Tag
 
 
-class CategorySerializer(serializers.ModelSerializer):
+class CategorySerializer(ModelSerializer):
+    """A category."""
+
     class Meta:
+        """Meta data of the serializer"""
+
         model = Category
-        fields = "__all__"
+        fields = ("id", "name", "slug")
 
 
-class TagSerializer(serializers.ModelSerializer):
+class TagSerializer(ModelSerializer):
+    """A tag."""
+
     class Meta:
+        """Meta data of the serializer."""
         model = Tag
-        fields = "__all__"
+        fields = ("id", "name", "slug")
 
-
-class PostSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Post
-        fields = "__all__"
-
-
-class CommentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Comment
-        fields = "__all__"
