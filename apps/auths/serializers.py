@@ -31,6 +31,16 @@ class UserSerializer(ModelSerializer):
         read_only_fields = ("id", "email")
 
 
+class UserShortSerializer(ModelSerializer):
+    """The author of a post or a comment: no email."""
+
+    class Meta:
+        """Meta data of the serializer."""
+
+        model = User
+        fields = ("id", "first_name", "last_name")
+
+
 class UserRegisterSerializer(ModelSerializer):
     """Creates a user. The password goes in, but never comes out."""
 
