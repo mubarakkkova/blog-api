@@ -2,23 +2,31 @@
 from typing import Any
 
 # DRF modules
+from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
 from rest_framework.request import Request as DRFRequest
 from rest_framework.response import Response as DRFResponse
+from rest_framework.status import HTTP_201_CREATED, HTTP_204_NO_CONTENT
 from rest_framework.viewsets import ViewSet
 
 # Django modules
 from django.db.models import Count, Q, QuerySet
 
 # Project modules
-from apps.abstracts.decorators import find_queryset_object_by_query_pk
+from apps.abstracts.decorators import (
+    find_queryset_object_by_query_pk,
+    validate_serializer_data,
+)
 from apps.abstracts.mixins import DRFResponseMixin
-from apps.blog.models import Category, Post, Tag
+from apps.blog.models import Category, Comment, Post, Tag
+from apps.blog.permissions import IsPostAuthor
 from apps.blog.serializers import (
     CategorySerializer,
+    CommentSerializer,
     PostDetailSerializer,
     PostListSerializer,
+    PostWriteSerializer,
     TagSerializer,
 )
 
@@ -82,7 +90,7 @@ class TagViewSet(DRFResponseMixin, ViewSet):
 class PostViewSet(DRFResponseMixin, ViewSet):
     """Posts and their comments."""
 
-    permission_classes = (IsAuthenticatedOrReadOnly,)
+    permission_classes = (IsAuthenticatedOrReadOnly, IsPostAuthor)
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Published posts, newest first, 10 on a page. ?category=<slug>."""
@@ -108,4 +116,74 @@ class PostViewSet(DRFResponseMixin, ViewSet):
             request=request,
             data=kwargs["object"],
             serializer_class=PostDetailSerializer,
+        )
+
+    @validate_serializer_data(serializer_class=PostWriteSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Create a post. The author is the current user."""
+        serializer: PostWriteSerializer = kwargs["serializer"]
+        post: Post = serializer.save(author=request.user)
+        return self.get_drf_response(
+            request=request,
+            data=posts_with_details().get(pk=post.pk),
+            serializer_class=PostDetailSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=visible_posts, entity_name="Post")
+    @validate_serializer_data(serializer_class=PostWriteSerializer)
+    def partial_update(
+        self, request: DRFRequest, *args: Any, **kwargs: Any
+    ) -> DRFResponse:
+        """Change the post. Only the author."""
+        serializer: PostWriteSerializer = kwargs["serializer"]
+        serializer.save()
+        return self.get_drf_response(
+            request=request,
+            data=posts_with_details().get(pk=kwargs["object"].pk),
+            serializer_class=PostDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=visible_posts, entity_name="Post")
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Delete the post. The author or staff."""
+        post: Post = kwargs["object"]
+        post.delete()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+    @action(
+        methods=("GET", "POST"),
+        detail=True,
+        url_path="comments",
+        url_name="comments",
+        # Without IsPostAuthor: anyone logged in may comment
+        permission_classes=(IsAuthenticatedOrReadOnly,),
+    )
+    @find_queryset_object_by_query_pk(
+        queryset=Post.objects.filter(status=Post.Status.PUBLISHED),
+        entity_name="Post",
+    )
+    @validate_serializer_data(serializer_class=CommentSerializer, methods=("POST",))
+    def comments(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """GET: comments of the post, oldest first. POST: add a comment."""
+        post: Post = kwargs["object"]
+
+        if request.method == "POST":
+            serializer: CommentSerializer = kwargs["serializer"]
+            comment: Comment = serializer.save(post=post, author=request.user)
+            return self.get_drf_response(
+                request=request,
+                data=comment,
+                serializer_class=CommentSerializer,
+                status_code=HTTP_201_CREATED,
+            )
+
+        comments: QuerySet[Comment] = post.comments.select_related("author").order_by(
+            "created_at", "id"
+        )
+        return self.get_drf_response(
+            request=request,
+            data=comments,
+            serializer_class=CommentSerializer,
+            many=True,
         )
