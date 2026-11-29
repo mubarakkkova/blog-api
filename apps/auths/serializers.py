@@ -64,7 +64,7 @@ class UserRegisterSerializer(ModelSerializer):
         return User.objects.create_user(**validated_data)
 
 
-class UserLoginSerialize(Serializer):
+class UserLoginSerializer(Serializer):
     """Checks the email and the password."""
 
     email = EmailField()

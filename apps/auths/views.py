@@ -1,6 +1,7 @@
 # Python modules
 from typing import Any
 
+# DRF modules
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request as DRFRequest
@@ -9,16 +10,13 @@ from rest_framework.status import (
     HTTP_200_OK,
     HTTP_201_CREATED,
 )
-
-# DRF modules
 from rest_framework.viewsets import ViewSet
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
+# Project modules
 from apps.abstracts.decorators import use_current_user, validate_serializer_data
 from apps.abstracts.mixins import DRFResponseMixin
-
-# Project modules
 from apps.auths.models import User
 from apps.auths.serializers import (
     UserLoginSerializer,

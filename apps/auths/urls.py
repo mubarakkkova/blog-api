@@ -13,7 +13,7 @@ router.register(prefix="users", viewset=UserViewSet, basename="user")
 urlpatterns = [
     path("v1/", include(router.urls)),
     path(
-        "v1token/refresh/",
+        "v1/token/refresh",
         TokenRefreshHeaderView.as_view(),
         name="token-refresh",
     ),
