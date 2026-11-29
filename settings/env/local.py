@@ -12,6 +12,14 @@ DATABASES = {
     }
 }
 
+# Emails are only printed to the terminal, not sent
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+    },
+}
+DEFAULT_FROM_EMAIL = "noreply@blog.local"
+
 # Set BLOG_SQL_LOG=True in settings/.env to see every SQL query
 LOGGING = {
     "version": 1,

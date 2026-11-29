@@ -106,14 +106,6 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
-# Email
-
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
-
 AUTH_USER_MODEL = "auths.User"
 
 REST_FRAMEWORK = {
@@ -143,6 +135,13 @@ CACHES = {
         "LOCATION": REDIS_URL,
     },
 }
+
+# Celery
+
+CELERY_BROKER_URL = REDIS_URL
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
 
 # Unfold admin
 # https://unfoldadmin.com/docs/configuration/settings/

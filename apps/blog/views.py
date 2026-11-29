@@ -29,6 +29,7 @@ from apps.blog.serializers import (
     PostWriteSerializer,
     TagSerializer,
 )
+from apps.blog.tasks import send_new_comment_email
 
 POSTS_PAGE_SIZE = 10
 CACHE_TIMEOUT = 60 * 10  # 10 minutes
@@ -114,7 +115,7 @@ class PostViewSet(DRFResponseMixin, ViewSet):
 
     @find_queryset_object_by_query_pk(queryset=visible_posts, entity_name="Post")
     def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
-        """One post. A draft: only fot its author."""
+        """One post. A draft: only for its author."""
         return self.get_drf_response(
             request=request,
             data=kwargs["object"],
@@ -174,6 +175,9 @@ class PostViewSet(DRFResponseMixin, ViewSet):
         if request.method == "POST":
             serializer: CommentSerializer = kwargs["serializer"]
             comment: Comment = serializer.save(post=post, author=request.user)
+            # No email about a comment on your own post
+            if post.author_id != request.user.id:
+                send_new_comment_email.delay(comment.id)
             return self.get_drf_response(
                 request=request,
                 data=comment,
