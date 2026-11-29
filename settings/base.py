@@ -16,6 +16,7 @@ from apps.blog.navigation import (
     is_all_posts_tab_active,
     published_posts_link,
 )
+from settings.conf import REDIS_URL
 from settings.conf import SECRET_KEY as DJANGO_SECRET_KEY
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -133,6 +134,15 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
+
+# Redis cache
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+    },
+}
 
 # Unfold admin
 # https://unfoldadmin.com/docs/configuration/settings/

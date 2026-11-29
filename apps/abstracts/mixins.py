@@ -8,6 +8,10 @@ from rest_framework.response import Response as DRFResponse
 from rest_framework.serializers import Serializer
 from rest_framework.status import HTTP_200_OK
 
+# Django modules
+from django.core.cache import cache
+from django.db.models import QuerySet
+
 
 class DRFResponseMixin:
     """Mixin to get DRF response."""
@@ -36,3 +40,21 @@ class DRFResponseMixin:
 
         serializer = serializer_class(data, many=many, context=serializer_context)
         return DRFResponse(data=serializer.data, status=status_code, headers=headers)
+
+
+class CachedListMixin:
+    """Mixin to return a list from the cache."""
+
+    def get_cached_list_response(
+        self,
+        cache_key: str,
+        cache_timeout: int,
+        queryset: QuerySet[Any],
+        serializer_class: type[Serializer],
+    ) -> DRFResponse:
+        """Take the list from the cache. No list there: read it and save it."""
+        data: list[dict[str, Any]] | None = cache.get(cache_key)
+        if data is None:
+            data = serializer_class(queryset, many=True).data
+            cache.set(cache_key, data, cache_timeout)
+        return DRFResponse(data=data, status=HTTP_200_OK)

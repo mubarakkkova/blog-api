@@ -18,7 +18,7 @@ from apps.abstracts.decorators import (
     find_queryset_object_by_query_pk,
     validate_serializer_data,
 )
-from apps.abstracts.mixins import DRFResponseMixin
+from apps.abstracts.mixins import CachedListMixin, DRFResponseMixin
 from apps.blog.models import Category, Comment, Post, Tag
 from apps.blog.permissions import IsPostAuthor
 from apps.blog.serializers import (
@@ -31,6 +31,9 @@ from apps.blog.serializers import (
 )
 
 POSTS_PAGE_SIZE = 10
+CACHE_TIMEOUT = 60 * 10  # 10 minutes
+CATEGORIES_CACHE_KEY = "categories"
+TAGS_CACHE_KEY = "tags"
 
 
 class PostPagination(PageNumberPagination):
@@ -57,33 +60,33 @@ def visible_posts(request: DRFRequest) -> QuerySet[Post]:
     return posts.filter(status=Post.Status.PUBLISHED)
 
 
-class CategoryViewSet(DRFResponseMixin, ViewSet):
-    """All categories. For everyone."""
+class CategoryViewSet(CachedListMixin, ViewSet):
+    """Categories from the cache."""
 
     permission_classes = (AllowAny,)
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """All categories, A -> Z."""
-        return self.get_drf_response(
-            request=request,
-            data=Category.objects.order_by("name"),
+        return self.get_cached_list_response(
+            cache_key=CATEGORIES_CACHE_KEY,
+            cache_timeout=CACHE_TIMEOUT,
+            queryset=Category.objects.order_by("name"),
             serializer_class=CategorySerializer,
-            many=True,
         )
 
 
-class TagViewSet(DRFResponseMixin, ViewSet):
-    """All tags. For everyone."""
+class TagViewSet(CachedListMixin, ViewSet):
+    """Tags from the cache."""
 
     permission_classes = (AllowAny,)
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """All tags, A -> Z."""
-        return self.get_drf_response(
-            request=request,
-            data=Tag.objects.order_by("name"),
+        return self.get_cached_list_response(
+            cache_key=TAGS_CACHE_KEY,
+            cache_timeout=CACHE_TIMEOUT,
+            queryset=Tag.objects.order_by("name"),
             serializer_class=TagSerializer,
-            many=True,
         )
 
 
